@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RecoMate | Rule-Based Personalized Product Recommendation</title>
+<!-- Bootstrap CDN -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+<style>
+  body { background: #f8f8f8; font-size: 0.95rem; }
+  .navbar { background: #131921; min-height: 60px; padding: 0 1rem; }
+  .navbar-brand {
+    font-weight: bold; font-size: 2rem;
+    background: linear-gradient(90deg, #ff9900, #f3b600 80%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: default;
+  }
+  .nav-search-bar input { width: 100%; max-width: 400px; border-radius: 0; border: none; height: 38px; }
+  .nav-search-bar { flex-grow: 1; margin: 0 20px; }
+  .cart-link {
+    color: #fff !important; font-size: 1.5rem; position: relative; margin-left: 15px; cursor: pointer;
+  }
+  .cart-count {
+    position: absolute; top: -6px; right: -9px; background: #ff9900; color: #000; font-size: 0.75rem; font-weight: 700;
+    border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+  }
+  .sidebar {
+    background: #fff; min-height: 100vh; border-right: 1px solid #eee; padding: 30px 20px 20px 20px;
+    position: sticky; top: 0; max-width: 320px; width: 100%;
+  }
+  .weight-slider { margin-bottom: 10px; }
+  .slider-label { font-size: 1rem; font-weight: 600; display: flex; justify-content: space-between; }
+  .apply-btn {
+    background: #ff9900; color: #fff; font-weight: bold; border-radius: 8px; width: 100%; margin-top: 18px;
+  }
+  .apply-btn:hover { background: #cf8100; }
+  .category-list input[type="radio"] {
+    margin-right: 8px; cursor: pointer;
+  }
+  .product-list { padding-top: 20px; padding-left: 15px; padding-right: 15px; }
+  .product-card {
+    display: flex; background: #fff; margin-bottom: 25px; box-shadow: 0 1px 8px rgba(180,180,180,0.18);
+    border-radius: 6px; overflow: hidden; transition: box-shadow .15s; min-height: 230px; cursor: pointer;
+  }
+  .product-card:hover { box-shadow: 0 5px 24px 0 rgba(70,70,70,0.17); }
+  .product-image {
+    width: 180px; height: 180px; background: #eee; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; object-fit: cover; margin: 25px; border-radius: 5px; user-select: none;
+  }
+  .product-details {
+    flex: 1; padding: 26px 20px 28px 8px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .product-title {
+    color: #007185; font-size: 1.3rem; text-decoration: none; font-weight: 500; margin-bottom: 8px; user-select: text;
+  }
+  .star-rating { color: #f5a623; font-size: 1.18rem; vertical-align: -1px; }
+  .price-section { font-size: 1.45rem; font-weight: bold; color: #B12704; }
+  .mrp-section {
+    font-size: 1rem; color: #a7a7a7; text-decoration: line-through; margin-left: 12px; user-select: text;
+  }
+  .discount-section {
+    font-size: 1rem; color: #00B127; font-weight: 600; margin-left: 10px; user-select: text;
+  }
+  .features-bullets {
+    margin-top: 10px; margin-bottom: 8px; font-size: 0.95rem; user-select: text; list-style-type: disc; padding-left: 20px;
+  }
+  .review-snippet {
+    color: #454545; font-style: italic; user-select: text; font-size: 1rem; margin: 8px 0 8px 0;
+  }
+  .recoscore-badge {
+    display: inline-block; padding: 4px 16px 4px 14px; background: #FF9900; color: #fff; border-radius: 19px; font-weight: 700;
+    font-size: 1.05em; margin-right: 10px; cursor: pointer; transition: background .13s; user-select: none; user-drag: none;
+  }
+  .recoscore-badge:hover { background: #db7b01; }
+  .details-link {
+    color: #007185; text-decoration: underline; font-size: 1.1em; cursor: pointer; margin-left: 5px; user-select: none;
+  }
+  .review-count {
+    color: #878585; font-size: 1.05em; margin-left: 8px; font-weight: 500;
+  }
+  .pagination {
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .pagination button {
+    background: #fff;
+    border: 1px solid #ccc;
+    margin: 0 3px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  .pagination button.active {
+    background: #f90;
+    border-color: #f90;
+    color: #000;
+    font-weight: 700;
+  }
+  label.slider-value {
+    font-weight: normal;
+    font-size: 0.9em;
+    color: #555;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN & SIGNUP -->
+<div id="login-page" class="d-flex flex-column align-items-center justify-content-center">
+  <h1>RecoMate</h1>
+  <form id="login-form" autocomplete="off" onsubmit="return loginUser(event);" class="w-75 mb-3">
+    <h4 class="text-center mb-3">Sign In</h4>
+    <input id="login-username" class="form-control mb-2" type="text" placeholder="Username" required />
+    <input id="login-password" class="form-control mb-2" type="password" placeholder="Password" required />
+    <button class="btn btn-warning btn-block" type="submit">Sign In</button>
+    <p class="text-center mt-2"><a href="#" onclick="toggleForms()">New User? Sign Up</a></p>
+  </form>
+  <form id="signup-form" autocomplete="off" onsubmit="return signupUser(event);" class="w-75 mb-3" style="display:none;">
+    <h4 class="text-center mb-3">New User Sign Up</h4>
+    <input id="signup-username" class="form-control mb-2" type="text" placeholder="Username" required />
+    <input id="signup-name" class="form-control mb-2" type="text" placeholder="Full Name" required />
+    <input id="signup-phone" class="form-control mb-2" type="tel" placeholder="Phone Number" pattern="[0-9]{10}" required />
+    <input id="signup-address" class="form-control mb-2" type="text" placeholder="Address" required />
+    <input id="signup-password" class="form-control mb-2" type="password" placeholder="Password" required />
+    <button class="btn btn-warning btn-block" type="submit">Register</button>
+    <p class="text-center mt-2"><a href="#" onclick="toggleForms()">Already have an account? Login</a></p>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app" class="d-none">
+<!-- HEADER -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+  <a class="navbar-brand" href="#">RecoMate</a>
+  <form class="form-inline nav-search-bar" onsubmit="event.preventDefault(); applyFilters();">
+    <input class="form-control" id="header-search-input" type="search" placeholder="Search products" oninput="applyFilters();" />
+  </form>
+  <div class="ml-auto" style="cursor:pointer;" onclick="toggleCart()">
+    <i class="bi bi-cart2" style="font-size:1.5rem; color:#fff;"></i>
+    <div class="cart-count" id="cart-count">0</div>
+  </div>
+</nav>
+
+<!-- Explore and filter -->
+<div class="container-fluid">
+  <div class="row">
+    <!-- Sidebar -->
+    <div class="col-md-3 col-xl-2 sidebar">
+      <h6>Category</h6>
+      <div id="category-list"></div>
+      <input id="sidebar-search-input" type="text" class="form-control mb-2" placeholder="Search within products" oninput="applyFilters()" />
+      <label for="priceRange" class="mt-2">Price Up To: <span id="price-range-label"></span></label>
+      <input type="range" id="priceRange" min="0" max="100" value="100" onchange="updatePriceRangeLabel();applyFilters();" class="form-control-range" />
+      <hr />
+      <div class="slider-group">
+        <label>Price Weight <span id="weight_label_price">25%</span></label>
+        <input type="range" id="slider_price" min="0" max="1" step="0.01" value="0.25" onchange="updateWeights();applyFilters();" class="form-control-range" />
+      </div>
+      <div class="slider-group">
+        <label>Rating Weight <span id="weight_label_rating">25%</span></label>
+        <input type="range" id="slider_rating" min="0" max="1" step="0.01" value="0.25" onchange="updateWeights();applyFilters();" class="form-control-range" />
+      </div>
+      <div class="slider-group">
+        <label>Brand Weight <span id="weight_label_brand">18%</span></label>
+        <input type="range" id="slider_brand" min="0" max="1" step="0.01" value="0.18" onchange="updateWeights();applyFilters();" class="form-control-range" />
+      </div>
+      <div class="slider-group">
+        <label>Durability Weight <span id="weight_label_durability">16%</span></label>
+        <input type="range" id="slider_durability" min="0" max="1" step="0.01" value="0.16" onchange="updateWeights();applyFilters();" class="form-control-range" />
+      </div>
+      <div class="slider-group mb-2">
+        <label>Feature Score Weight <span id="weight_label_feature">16%</span></label>
+        <input type="range" id="slider_feature" min="0" max="1" step="0.01" value="0.16" onchange="updateWeights();applyFilters();" class="form-control-range" />
+      </div>
+      <button class="btn btn-warning btn-block" onclick="applyFilters()">Apply</button>
+    </div>
+    <!-- Products -->
+    <div class="col-md-9 col-xl-10">
+      <div id="products-list"></div>
+      <div id="pagination" class="pagination"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Cart modal -->
+<div class="modal fade" id="cartModal" tabindex="-1" aria-labelledby="cartModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5>Checkout Cart</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="toggleCart()">
+          <span>&times;</span></button>
+      </div>
+      <div class="modal-body" id="cart-items-container">Your cart is empty.</div>
+      <div class="modal-footer flex-column align-items-center">
+        <div id="qr-code-section" style="display:none;">
+          <p>Scan QR to pay</p>
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=Payment" class="qr-code" />
+        </div>
+        <button class="btn btn-warning mb-2" data-dismiss="modal" onclick="toggleCart()">Close</button>
+        <button class="btn btn-primary" onclick="checkout()">Checkout</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Score modal -->
+<div class="modal fade" id="scoreModal" tabindex="-1" aria-labelledby="scoreModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" id="modal-score-content"></div>
+  </div>
+</div>
+
+<script>
+const rawDataCSV = `
+Wireless Noise Cancelling Headphones,6999,4.6,85,79,92,Electronics
+Wired Over-Ear Headphones,2199,4.2,77,68,73,Electronics
+Budget Wireless Earbuds,1299,4.0,68,62,70,Electronics
+High-Fidelity Studio Headphones,8500,4.8,92,88,95,Electronics
+Bluetooth Sports Earphones,2699,4.3,79,75,83,Electronics
+Premium Noise Isolating Earphones,4999,4.7,88,82,89,Electronics
+Gaming Headset with Mic,3499,4.1,74,70,78,Electronics
+Wireless Earbuds with Charging Case,1899,4.4,80,76,82,Electronics
+In-Ear Wired Earphones,999,3.9,65,60,68,Electronics
+Ultra Lightweight Wireless Headphones,3199,4.5,81,78,86,Electronics
+Smart Watch Series 9,15999,4.7,93,85,90,Electronics
+4K UHD Smart TV 55 inch,37999,4.6,89,88,92,Electronics
+Bluetooth Portable Speaker,2899,4.3,82,80,85,Electronics
+Home Theater System,12999,4.5,87,83,90,Electronics
+Ergonomic Gaming Chair,10999,4.2,76,75,80,Furniture
+Ultra Soft Cotton Bedsheets,3999,4.4,70,65,69,Home
+LED Desk Lamp with USB Port,1499,4.3,67,66,70,Home
+Stainless Steel Cooking Set,6299,4.5,85,82,87,Home
+Multifunction Blender,3999,4.1,78,70,76,Home
+4-Slice Toaster Stainless,1799,4.0,72,68,71,Home
+Men's Sports Running Shoes,3299,4.4,77,79,80,Fashion
+Ladies Casual Sneakers,2499,4.3,73,75,74,Fashion
+Children's School Backpack,1999,4.2,70,72,71,Fashion
+Formal Leather Belt,999,4.1,68,66,67,Fashion
+Winter Woolen Scarf,1499,4.3,69,70,70,Fashion
+Organic Green Tea Pack,699,4.5,75,72,76,Grocery
+Shea Butter Body Lotion,499,4.4,74,71,75,Grocery
+Dark Roast Coffee Beans,799,4.5,78,74,78,Grocery
+Whole Wheat Bread,299,4.1,65,62,66,Grocery
+Extra Virgin Olive Oil,999,4.2,72,68,71,Grocery
+Fitness Yoga Mat,1599,4.6,79,75,80,Sports
+Professional Tennis Racket,4999,4.7,88,85,90,Sports
+Mountain Bike Helmet,3199,4.6,85,82,87,Sports
+Running Sports Sunglasses,1299,4.3,72,70,74,Sports
+Adjustable Dumbbell Set,5999,4.5,83,80,85,Sports
+Classic Mystery Novel,249,4.4,70,65,68,Books
+Science Fiction Bestseller,399,4.6,78,72,76,Books
+Historical Fiction Award Winner,299,4.3,74,70,73,Books
+Children's Illustrated Stories,199,4.1,65,62,66,Books
+Cookbook: Healthy Recipes,499,4.2,68,64,69,Books
+Portable Phone Charger,1500,4.3,80,70,77,Electronics
+Eco Water Bottle,499,4.0,65,85,64,Home
+Wireless Gaming Mouse,2299,4.8,88,80,90,Electronics
+Cotton Bath Towels Pack,1299,4.2,55,65,70,Home
+Digital DSLR Camera,44999,4.7,92,85,93,Electronics
+Wireless Keyboard and Mouse Combo,1999,4.4,80,78,81,Electronics
+Smart Home Security Camera,7999,4.6,90,83,89,Electronics
+Energy Efficient AC Unit,25999,4.5,88,87,90,Home
+Industrial Vacuum Cleaner,4999,4.3,75,84,79,Home
+Luxury Leather Wallet,1499,4.2,70,68,72,Fashion
+Designer Sunglasses,3999,4.5,85,80,86,Fashion
+Minimalist Backpack,2499,4.4,78,75,81,Fashion
+High-end Coffee Machine,15999,4.7,92,88,91,Home
+Organic Almonds 1kg,799,4.3,73,70,76,Grocery
+Vitamin C Supplements,599,4.4,75,72,77,Grocery
+Indoor Plants Collection,1499,4.5,70,69,74,Home
+Pet Food Premium Pack,1299,4.3,68,65,71,Grocery
+LED Flashlight,699,4.1,65,66,69,Electronics
+Smartphone XR 128GB,23999,4.6,90,84,90,Electronics
+Wireless Charging Pad,2499,4.4,78,74,79,Electronics
+Microwave Oven 30L,9499,4.3,82,77,80,Home
+Non-stick Cookware Set,7699,4.4,80,79,81,Home
+Men’s Casual Watch,5799,4.5,85,80,85,Fashion
+Women’s Running Shoes,4599,4.4,80,78,81,Fashion
+Bluetooth Fitness Tracker,3599,4.3,75,72,76,Electronics
+Waterproof Action Camera,12999,4.6,88,85,89,Electronics
+Electric Toothbrush Rechargeable,2199,4.2,70,65,73,Personal Care
+Hair Dryer Ionic Pro,3499,4.4,78,74,79,Personal Care
+LED Makeup Mirror,2699,4.3,75,70,76,Personal Care
+Organic Face Wash,799,4.5,70,69,74,Personal Care
+Pet Grooming Kit,1299,4.2,68,65,71,Personal Care
+Laptop Bag Slim Fit,2999,4.3,72,70,74,Fashion
+Noise Cancelling Earplugs,999,4.0,65,60,68,Health
+Ergonomic Office Desk,13999,4.6,85,83,87,Furniture
+Adjustable Standing Desk,17999,4.7,88,86,90,Furniture
+Kids Study Table,7499,4.3,70,68,72,Furniture
+Leather Office Chair,11999,4.5,82,80,85,Furniture
+Memory Foam Mattress,25999,4.6,90,88,89,Furniture
+Portable Air Purifier,6499,4.4,75,72,76,Home
+Cordless Vacuum Cleaner,7999,4.5,78,74,79,Home
+Automatic Coffee Grinder,2999,4.3,70,65,73,Home
+Indoor Aroma Diffuser,1399,4.2,68,65,70,Home
+Electric Kettle Stainless,1999,4.4,74,70,76,Home
+Smart Air Conditioner 1.5 Ton,25999,4.7,90,89,91,Home
+Bluetooth Speakers,3199,4.5,80,78,83,Electronics
+Thermal Flask 1L,799,4.3,75,70,74,Home
+Electric Grill Non-Stick,3499,4.6,78,75,79,Home
+Yoga Mat Eco-Friendly,1599,4.5,70,69,72,Sports
+Kids Digital Watch,1299,4.1,65,60,68,Fashion
+Beard Grooming Kit,899,4.4,72,68,75,Personal Care
+Laptop Stand Adjustable,2299,4.3,74,70,76,Home
+Travel Camera Backpack,4999,4.2,76,72,78,Fashion
+Wireless Mouse Ergonomic,1399,4.4,79,75,80,Electronics
+Espresso Coffee Maker,7499,4.5,83,80,85,Home
+Organic Herbal Shampoo,699,4.3,70,68,71,Personal Care
+LED TV Wall Mount,1699,4.0,67,63,68,Home
+Waterproof Smartwatch,2199,4.4,78,74,79,Electronics
+Stainless Steel Knife Set,2499,4.6,81,78,82,Home
+`.trim();
+
+const productsData = rawDataCSV.split('\n').map((line, idx) => {
+  const parts = line.split(',');
+  return {
+    product_name: parts[0],
+    price: parseFloat(parts[1]),
+    rating: parseFloat(parts[2]),
+    brand_score: parseFloat(parts[3]),
+    durability_score: parseFloat(parts[4]),
+    feature_score: parseFloat(parts[5]),
+    category: parts[6],
+    idx,
+  };
+});
+
+let norm = {};
+let weights = { price: 0.25, rating: 0.25, brand: 0.18, durability: 0.16, feature: 0.16 };
+let sliderKeys = ['price', 'rating', 'brand', 'durability', 'feature'];
+let cart = [];
+let users = [];
+let activeCategory = "ALL";
+
+// Paging state
+let currentPage = 1;
+const pageSize = 10;
+let filteredProductsGlobal = [];
+
+function computeNorms() {
+  const prices = productsData.map(p => p.price);
+  const ratings = productsData.map(p => p.rating);
+  const brands = productsData.map(p => p.brand_score);
+  const durabilities = productsData.map(p => p.durability_score);
+  const features = productsData.map(p => p.feature_score);
+  norm = {
+    price: { min: Math.min(...prices), max: Math.max(...prices) },
+    rating: { min: Math.min(...ratings), max: Math.max(...ratings) },
+    brand: { min: Math.min(...brands), max: Math.max(...brands) },
+    durability: { min: Math.min(...durabilities), max: Math.max(...durabilities) },
+    feature: { min: Math.min(...features), max: Math.max(...features) },
+  };
+}
+
+function normalizeProduct(p) {
+  return {
+    ...p,
+    priceNorm: 1 - (p.price - norm.price.min) / (norm.price.max - norm.price.min),
+    ratingNorm: (p.rating - norm.rating.min) / (norm.rating.max - norm.rating.min),
+    brandNorm: (p.brand_score - norm.brand.min) / (norm.brand.max - norm.brand.min),
+    durabilityNorm: (p.durability_score - norm.durability.min) / (norm.durability.max - norm.durability.min),
+    featureNorm: (p.feature_score - norm.feature.min) / (norm.feature.max - norm.feature.min),
+  };
+}
+
+function updateWeights() {
+  sliderKeys.forEach(k => {
+    weights[k] = parseFloat(document.getElementById('slider_' + k).value);
+  });
+  let total = sliderKeys.reduce((a, b) => a + weights[b], 0);
+  sliderKeys.forEach(k => {
+    weights[k] /= total;
+    document.getElementById('weight_label_' + k).textContent = Math.round(weights[k] * 100) + '%';
+  });
+  applyFilters();
+}
+
+function getPlaceholderImg(name) {
+  return `https://ui-avatars.com/api/?background=476ba0&color=fff&name=${encodeURIComponent(name)}&length=3&size=180&font-size=0.40`;
+}
+
+function computeScore(p) {
+  const vals = [p.priceNorm, p.ratingNorm, p.brandNorm, p.durabilityNorm, p.featureNorm];
+  const ws = [weights.price, weights.rating, weights.brand, weights.durability, weights.feature];
+  let score = 0;
+  vals.forEach((v, i) => (score += v * ws[i]));
+  return { ...p, finalScore: score };
+}
+
+function buildStars(r) {
+  const full = Math.floor(r);
+  const half = r - full >= 0.5 ? "½" : "";
+  const stars = "★".repeat(full) + half + "☆".repeat(5 - full - (half ? 1 : 0));
+  return stars + ` <span style="font-size:0.87rem;color:#222;">${r.toFixed(1)} out of 5</span>`;
+}
+
+function calcPriceInfo(price) {
+  const mrp = Math.max(price * 1.17, price + 50);
+  const discount = Math.round(((mrp - price) / mrp) * 100);
+  return { mrp, discount };
+}
+
+function renderCategories() {
+  const cats = Array.from(new Set(productsData.map(p => p.category))).sort();
+  cats.unshift("ALL");
+  document.getElementById("category-list").innerHTML = cats
+    .map(
+      c => `
+    <div class="form-check">
+      <input type="radio" name="category" id="cat_${c}" value="${c}" onchange="setCategory('${c}')" ${
+        c === activeCategory ? "checked" : ""
+      } />
+      <label for="cat_${c}">${c}</label>
+    </div>`
+    )
+    .join("");
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  currentPage = 1;
+  applyFilters();
+}
+
+function applyFilters() {
+  const headerSearch = document.getElementById("header-search-input").value.trim().toLowerCase();
+  const sidebarSearch = document.getElementById("sidebar-search-input").value.trim().toLowerCase();
+  const maxPricePercent = parseInt(document.getElementById("priceRange").value);
+  const maxPriceAllowed = norm.price.min + (maxPricePercent / 100) * (norm.price.max - norm.price.min);
+
+  const searchTerms = [];
+  if (headerSearch.length) searchTerms.push(headerSearch);
+  if (sidebarSearch.length) searchTerms.push(sidebarSearch);
+
+  let filtered = productsData
+    .map(normalizeProduct)
+    .filter(p => {
+      const categoryMatch = activeCategory === "ALL" || p.category === activeCategory;
+      const priceMatch = p.price <= maxPriceAllowed;
+      const searchMatch = searchTerms.length === 0 || searchTerms.some(term => p.product_name.toLowerCase().includes(term));
+      return categoryMatch && priceMatch && searchMatch;
+    })
+    .map(computeScore)
+    .sort((a, b) => b.finalScore - a.finalScore);
+
+  filteredProductsGlobal = filtered;
+  renderPagination();
+  renderProductsForPage(currentPage);
+}
+
+function renderProductsForPage(page) {
+  const start = (page - 1) * pageSize;
+  const end = start + pageSize;
+  const products = filteredProductsGlobal.slice(start, end);
+
+  if (products.length === 0) {
+    document.getElementById("products-list").innerHTML = '<div class="alert alert-info">No products found.</div>';
+    return;
+  }
+  document.getElementById("products-list").innerHTML = products
+    .map(p => {
+      const { mrp, discount } = calcPriceInfo(p.price);
+      return `<div class="product-card" tabindex="0">
+        <img src="${getPlaceholderImg(p.product_name)}" alt="${p.product_name}" class="product-image" draggable="false" />
+        <div class="product-details">
+          <div><a href="#" class="product-title">${p.product_name}</a></div>
+          <div><span class="star-rating">${buildStars(p.rating)}</span><span class="review-count">(N/A)</span></div>
+          <div><span class="price-section">₹${p.price.toFixed(2)}</span> <span class="mrp-section">MRP: ₹${mrp.toFixed(2)}</span> <span class="discount-section">${discount}% off</span></div>
+          <ul class="features-bullets">
+            <li>Brand Score: ${p.brand_score}</li>
+            <li>Durability: ${p.durability_score}</li>
+            <li>Feature Score: ${p.feature_score}</li>
+          </ul>
+          <span class="recoscore-badge" onclick="showScoreModal(${p.idx})" tabindex="0" role="button">RecoMate Score: ${p.finalScore.toFixed(3)}</span>
+          <button class="btn btn-sm btn-warning mt-2" onclick="addToCart(${p.idx}); event.stopPropagation();">Add to Cart</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+  window.filteredProducts = products;
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(filteredProductsGlobal.length / pageSize);
+  let html = "";
+  if (totalPages > 1) {
+    for (let i = 1; i <= totalPages; i++) {
+      html += `<button class="${i === currentPage ? "active" : ""}" onclick="changePage(${i})">${i}</button>`;
+    }
+  }
+  document.getElementById("pagination").innerHTML = html;
+}
+
+function changePage(page) {
+  currentPage = page;
+  renderProductsForPage(currentPage);
+}
+
+function showScoreModal(idx) {
+  const prod = window.filteredProducts.find(p => p.idx === idx);
+  if (!prod) return;
+  const attrNames = ["Price", "Rating", "Brand Value", "Durability", "Feature Score"];
+  const normVals = [prod.priceNorm, prod.ratingNorm, prod.brandNorm, prod.durabilityNorm, prod.featureNorm];
+  const weightsArr = [weights.price, weights.rating, weights.brand, weights.durability, weights.feature];
+  const contributions = normVals.map((v, i) => ((v * weightsArr[i]) / prod.finalScore) * 100);
+  const equationParts = attrNames.map(
+    (n, i) => `${normVals[i].toFixed(2)}×<span style="color:#fa9105">${(weightsArr[i] * 100).toFixed(1)}%</span>`
+  );
+  const equation = `(${equationParts.join(" + ")})`;
+  const explanation = `Recommended because it balances ${attrNames
+    .filter((_, i) => contributions[i] > 25)
+    .map(n => n.toLowerCase())
+    .join(" & ")} exceptionally well.`;
+
+  const modalHTML = `<div class="modal-header">
+  <h5 class="modal-title">Score Breakdown for <span style="color:#007185">${prod.product_name}</span></h5>
+  <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="hideScoreModal()"><span aria-hidden="true">&times;</span></button>
+  </div>
+  <div class="modal-body">
+    <table class="table table-sm table-bordered mb-3" aria-label="Normalized attribute values and contributions">
+      <thead><tr><th>Attribute</th><th>Normalized Value</th><th>Weight</th><th>% Contribution</th></tr></thead>
+      <tbody>
+        ${attrNames
+          .map(
+            (name, i) =>
+              `<tr><td>${name}</td><td>${normVals[i].toFixed(3)}</td><td>${(weightsArr[i] * 100).toFixed(
+                1
+              )}%</td><td>${contributions[i].toFixed(1)}%</td></tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>
+    <div style="font-size:1.1em;">
+      <strong>Final Score Equation:</strong><br/>
+      <code>RecoMate Score = ${equation}</code><br/>
+      <strong>Final Score:</strong> <span style="color:#ff9900">${prod.finalScore.toFixed(3)}</span>
+    </div>
+    <div><strong>Why recommended?</strong><br/>${explanation}</div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" data-dismiss="modal" onclick="hideScoreModal()">Close</button>
+  </div>`;
+  document.getElementById("modal-score-content").innerHTML = modalHTML;
+  $("#scoreModal").modal("show");
+}
+
+function hideScoreModal() {
+  $("#scoreModal").modal("hide");
+}
+
+function addToCart(idx) {
+  const prod = productsData[idx];
+  const pos = cart.findIndex(p => p.idx === idx);
+  if (pos !== -1) cart[pos].qty++;
+  else cart.push({ ...prod, qty: 1 });
+  showCartCount();
+  alert(`Added "${prod.product_name}" to cart.`);
+}
+
+function removeFromCart(idx) {
+  cart = cart.filter(p => p.idx !== idx);
+  renderCart();
+  showCartCount();
+}
+
+function changeQty(idx, qty) {
+  if (qty < 1) return;
+  const item = cart.find(p => p.idx === idx);
+  if (item) {
+    item.qty = qty;
+    renderCart();
+    showCartCount();
+  }
+}
+
+function showCartCount() {
+  document.getElementById("cart-count").textContent = cart.reduce((a, b) => a + b.qty, 0);
+}
+
+function toggleCart() {
+  if (cart.length === 0) {
+    alert("Cart is empty.");
+    return;
+  }
+  $("#cartModal").modal("toggle");
+  renderCart();
+}
+
+function renderCart() {
+  const container = document.getElementById("cart-items-container");
+  if (cart.length === 0) {
+    container.innerHTML = "<p>Your cart is empty.</p>";
+    return;
+  }
+  document.getElementById("qr-code-section").style.display = "none";
+  let html = '<table class="table table-striped table-bordered">';
+  html += `<thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th><th>Action</th></tr></thead><tbody>`;
+  cart.forEach(item => {
+    html += `<tr>
+      <td>${item.product_name}</td>
+      <td>₹${item.price.toFixed(2)}</td>
+      <td><input type="number" min="1" value="${item.qty}" style="width:60px;" onchange="changeQty(${item.idx}, this.value)" /></td>
+      <td>₹${(item.price * item.qty).toFixed(2)}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeFromCart(${item.idx})">&times;</button></td>
+    </tr>`;
+  });
+  const total = cart.reduce((a, b) => a + b.price * b.qty, 0);
+  html += `<tr><td colspan="3" class="text-right font-weight-bold">Total</td><td colspan="2" class="font-weight-bold">₹${total.toFixed(
+    2
+  )}</td></tr>`;
+  html += "</tbody></table>";
+  container.innerHTML = html;
+}
+
+function checkout() {
+  if (cart.length === 0) {
+    alert("Cart is empty.");
+    return;
+  }
+  document.getElementById("cart-items-container").innerHTML = "<p>Scan this QR code to complete your payment.</p>";
+  document.getElementById("qr-code-section").style.display = "block";
+}
+
+function updatePriceRangeLabel() {
+  const val = document.getElementById("priceRange").value;
+  const maxPrice = norm.price.min + (val / 100) * (norm.price.max - norm.price.min);
+  document.getElementById("price-range-label").textContent = `Up to ₹${maxPrice.toFixed(2)}`;
+}
+
+function toggleForms() {
+  const loginForm = document.getElementById("login-form");
+  const signupForm = document.getElementById("signup-form");
+  if (loginForm.style.display === "none") {
+    loginForm.style.display = "block";
+    signupForm.style.display = "none";
+  } else {
+    loginForm.style.display = "none";
+    signupForm.style.display = "block";
+  }
+}
+
+function signupUser(e) {
+  e.preventDefault();
+  const username = document.getElementById("signup-username").value.trim();
+  const name = document.getElementById("signup-name").value.trim();
+  const phone = document.getElementById("signup-phone").value.trim();
+  const address = document.getElementById("signup-address").value.trim();
+  const password = document.getElementById("signup-password").value.trim();
+
+  const existUser = users.find(u => u.username === username);
+  if (existUser) {
+    alert("Username already exists. Logging you in instead.");
+    document.getElementById("login-username").value = username;
+    document.getElementById("login-password").value = password;
+    toggleForms();
+    return false;
+  }
+  users.push({ username, name, phone, address, password });
+  alert("Registration successful! Please sign in.");
+  toggleForms();
+  return true;
+}
+
+function loginUser(e) {
+  e.preventDefault();
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value.trim();
+
+  const user = users.find(u => u.username === username && u.password === password);
+  if (!user) {
+    alert("Invalid username or password.");
+    return false;
+  }
+  alert(`Welcome back, ${user.name}!`);
+  document.getElementById("login-page").style.display = "none";
+  document.getElementById("app").classList.remove("d-none");
+  computeNorms();
+  updateWeights();
+  renderCategories();
+  updatePriceRangeLabel();
+  return true;
+}
+
+window.onload = () => {
+  document.getElementById("login-page").style.display = "flex";
+  document.getElementById("app").classList.add("d-none");
+};
+</script>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
